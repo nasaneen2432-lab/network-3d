@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetLab 3D — Enterprise Network Architecture Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-top: #f6f8fb;
+      --bg-bottom: #e8eef5;
+      --navy: #0b1f3a;
+      --navy-soft: #1e3a5f;
+      --cobalt: #1d63ed;
+      --gold: #c59b27;
+      --slate: #52647a;
+      --border: rgba(11, 31, 58, 0.1);
+      --glass: rgba(255, 255, 255, 0.84);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Thai', sans-serif;
+      background: radial-gradient(circle at 32% 45%, #ffffff 0%, var(--bg-top) 48%, var(--bg-bottom) 100%);
+      color: var(--navy);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Top Header & Pipeline Bar */
+    header {
+      position: relative;
+      z-index: 20;
+      padding: 14px 28px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.6) 100%);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--navy), var(--cobalt));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 4px 12px rgba(29, 99, 237, 0.25);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--slate);
+      margin-left: 8px;
+      padding-left: 10px;
+      border-left: 1px solid var(--border);
+    }
+
+    .step-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-arrow {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--navy);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .nav-arrow:hover {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    /* Network Pipeline Bar */
+    .pipeline-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .pipeline-bar::-webkit-scrollbar { height: 0; }
+
+    .pipe-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--slate);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.22s ease;
+      font-family: inherit;
+    }
+
+    .pipe-btn .num {
+      font-size: 10.5px;
+      font-weight: 700;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(11, 31, 58, 0.07);
+      color: var(--navy);
+      display: grid;
+      place-items: center;
+    }
+
+    .pipe-btn:hover {
+      border-color: var(--cobalt);
+      color: var(--navy);
+      transform: translateY(-1px);
+    }
+
+    .pipe-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+      box-shadow: 0 6px 16px rgba(11, 31, 58, 0.18);
+    }
+
+    .pipe-btn.active .num {
+      background: var(--gold);
+      color: #fff;
+    }
+
+    .pipe-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+
+    .pipe-flow {
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Main Workspace */
+    main {
+      position: relative;
+      flex: 1;
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Callout Labels Overlay */
+    #callouts-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .callout-tag {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(11, 31, 58, 0.16);
+      box-shadow: 0 6px 18px rgba(11, 31, 58, 0.1);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--navy);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .callout-tag.visible { opacity: 1; }
+
+    .callout-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cobalt);
+      box-shadow: 0 0 0 3px rgba(29, 99, 237, 0.18);
+    }
+
+    /* Right Editorial Specification Panel */
+    .editorial-panel {
+      position: absolute;
+      right: 36px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 370px;
+      z-index: 10;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 50px rgba(11, 31, 58, 0.08);
+      border-radius: 20px;
+      padding: 28px 28px 24px;
+      pointer-events: auto;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--cobalt);
+      margin-bottom: 6px;
+    }
+
+    .device-title {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.12;
+      color: var(--navy);
+      letter-spacing: -0.03em;
+    }
+
+    .device-subtitle {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--slate);
+      margin-top: 4px;
+    }
+
+    .metric-box {
+      margin: 20px 0 18px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(11, 31, 58, 0.04), rgba(29, 99, 237, 0.05));
+      border-left: 3.5px solid var(--gold);
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .metric-big {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .metric-unit {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-desc {
+      font-size: 12px;
+      color: var(--slate);
+      margin-top: 2px;
+    }
+
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    .spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .spec-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--slate);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .spec-value {
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: var(--navy);
+      font-weight: 500;
+    }
+
+    .sim-status {
+      margin-top: 18px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(29, 99, 237, 0.08);
+      color: var(--navy-soft);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+      flex-shrink: 0;
+    }
+
+    /* Bottom Floating Control Dock */
+    .control-dock {
+      position: absolute;
+      bottom: 24px;
+      left: 36px;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 12px 32px rgba(11, 31, 58, 0.1);
+      padding: 10px 16px;
+      border-radius: 16px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--cobalt);
+      color: var(--cobalt);
+    }
+
+    .ctrl-btn.active {
+      background: var(--cobalt);
+      color: #fff;
+      border-color: var(--cobalt);
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    input[type="range"] {
+      width: 110px;
+      accent-color: var(--cobalt);
+      cursor: pointer;
+    }
+
+    @media (max-width: 960px) {
+      .editorial-panel {
+        width: 310px;
+        right: 16px;
+        padding: 20px;
+      }
+      .device-title { font-size: 24px; }
+      .control-dock { left: 16px; bottom: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-badge">3D</div>
+        <span class="brand-title">Enterprise Network Architecture</span>
+        <span class="brand-sub">Interactive Hardware & Packet Flow Showcase</span>
+      </div>
+      <div class="step-nav">
+        <button class="nav-arrow" id="btn-prev">‹ ก่อนหน้า</button>
+        <button class="nav-arrow" id="btn-next">ถัดไป ›</button>
+      </div>
+    </div>
+
+    <!-- Network Pipeline Navigation -->
+    <div class="pipeline-bar" id="pipeline-bar">
+      <button class="pipe-btn active" data-index="0"><span class="num">0</span> ภาพรวมทั้งระบบ (Topology)</button>
+      <div class="pipe-divider"></div>
+      <button class="pipe-btn" data-index="1"><span class="num">1</span> Modem / ONU</button>
+      <span class="pipe-flow">→</span>
+      <button class="pipe-btn" data-index="2"><span class="num">2</span> Firewall</button>
+      <span class="pipe-flow">→</span>
+      <button class="pipe-btn" data-index="3"><span class="num">3</span> Router</button>
+      <span class="pipe-flow">→</span>
+      <button class="pipe-btn" data-index="4"><span class="num">4</span> Switch</button>
+      <span class="pipe-flow">→</span>
+      <button class="pipe-btn" data-index="5"><span class="num">5</span> Access Point</button>
+      <span class="pipe-flow">→</span>
+      <button class="pipe-btn" data-index="6"><span class="num">6</span> NIC</button>
+      <div class="pipe-divider"></div>
+      <button class="pipe-btn" data-index="7"><span class="num">7</span> Hub (Legacy)</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="canvas-container"></div>
+    <div id="callouts-layer"></div>
+
+    <!-- Editorial Product Panel -->
+    <aside class="editorial-panel">
+      <div class="eyebrow" id="ui-eyebrow">END-TO-END ARCHITECTURE</div>
+      <h1 class="device-title" id="ui-title">Network Topology</h1>
+      <div class="device-subtitle" id="ui-subtitle">เส้นทางการเดินทางของข้อมูลทั้งระบบ</div>
+
+      <div class="metric-box">
+        <div class="metric-big" id="ui-metric">L1–L4</div>
+        <div>
+          <div class="metric-unit" id="ui-metric-unit">OSI STACK</div>
+          <div class="metric-desc" id="ui-metric-desc">การทำงานประสานกันตั้งแต่สายสัญญาณถึงแอปพลิเคชัน</div>
+        </div>
+      </div>
+
+      <div class="spec-list">
+        <div class="spec-item">
+          <span class="spec-label">รูปร่างและโครงสร้าง (Physical Form)</span>
+          <span class="spec-value" id="ui-form">เชื่อมต่อเรียงลำดับจากอินเทอร์เน็ตภายนอก (WAN) เข้าสู่เครือข่ายภายใน (LAN)</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-label">หน้าที่หลัก (Core Function)</span>
+          <span class="spec-value" id="ui-func">แปลงแสงไฟเบอร์ คัดกรองความปลอดภัย จัดเส้นทาง IP และกระจายสัญญาณสู่เครื่องผู้ใช้</span>
+        </div>
+      </div>
+
+      <div class="sim-status">
+        <span class="pulse-dot" id="sim-dot"></span>
+        <span id="ui-sim">กำลังจำลอง: แพ็กเก็ตข้อมูลวิ่งจาก ISP ผ่านทุกอุปกรณ์สู่เครื่องปลายทาง</span>
+      </div>
+    </aside>
+
+    <!-- Bottom Floating Dock -->
+    <div class="control-dock">
+      <div class="slider-wrap">
+        <span>แยกชิ้นส่วน (Explode):</span>
+        <input type="range" id="explode-slider" min="0" max="1" step="0.01" value="0" />
+      </div>
+      <div class="pipe-divider"></div>
+      <div class="ctrl-group">
+        <button class="ctrl-btn active" id="btn-sim">จำลองการทำงาน: เปิด</button>
+        <button class="ctrl-btn active" id="btn-rotate">หมุน 360°: เปิด</button>
+      </div>
+      <div class="pipe-divider"></div>
+      <div class="ctrl-group">
+        <button class="ctrl-btn" data-cam="iso">มุมเฉียง 3D</button>
+        <button class="ctrl-btn" data-cam="front">ด้านหน้า</button>
+        <button class="ctrl-btn" data-cam="back">ด้านหลัง (พอร์ต)</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const DEVICES = [
+      {
+        eyebrow: "END-TO-END ARCHITECTURE",
+        title: "Network Topology",
+        subtitle: "ภาพรวมเส้นทางข้อมูลทั้งระบบ",
+        metric: "7",
+        metricUnit: "DEVICES",
+        metricDesc: "การทำงานร่วมกันของอุปกรณ์เครือข่าย",
+        form: "เรียงลำดับจาก Modem → Firewall → Router → Switch → Access Point สู่เครื่องผู้ใช้",
+        func: "ส่งต่อข้อมูลจากผู้ให้บริการอินเทอร์เน็ต (ISP) เข้าสู่เครือข่ายภายในอย่างปลอดภัยและแม่นยำ",
+        sim: "จำลอง: แสงไฟเบอร์แปลงเป็นแพ็กเก็ต IP ผ่านการตรวจกรองและกระจายสู่ปลายทาง",
+        callouts: [
+          { text: "1. Modem / ONU (รับแสงไฟเบอร์)", pos: [-5.2, 1.4, 0] },
+          { text: "2. Firewall (คัดกรองภัยคุกคาม)", pos: [-2.6, 1.4, 0] },
+          { text: "3. Router (จัดเส้นทาง IP)", pos: [0, 1.6, 0] },
+          { text: "4. Switch (กระจายสาย LAN)", pos: [2.6, 1.4, 0] },
+          { text: "5. Access Point (ปล่อย Wi-Fi)", pos: [5.2, 1.5, 0] }
+        ]
+      },
+      {
+        eyebrow: "GATEWAY CONVERTER",
+        title: "Modem / ONU",
+        subtitle: "ตัวแปลงสัญญาณแสงและคลื่นอนาล็อก",
+        metric: "Layer 1",
+        metricUnit: "PHYSICAL LAYER",
+        metricDesc: "แปลงสัญญาณแสงไฟเบอร์ ↔ สัญญาณดิจิทัล",
+        form: "กล่องทรงสี่เหลี่ยมขนาดกะทัดรัด มีช่องเสียบสายใยแก้วนำแสง (PON สีเขียว) และพอร์ต LAN ขาออก",
+        func: "แปลงสัญญาณแสงจากสายไฟเบอร์นอกบ้านให้กลายเป็นสัญญาณดิจิทัลที่อุปกรณ์เครือข่ายเข้าใจ",
+        sim: "จำลอง: ลำแสงเลเซอร์สีทองวิ่งเข้าพอร์ต PON แล้วถูกชิปแปลงเป็นข้อมูลดิจิทัลสีฟ้า",
+        callouts: [
+          { text: "ฝาครอบระบายความร้อน (Top Shell)", pos: [0, 1.45, 0] },
+          { text: "ชิปแปลงสัญญาณแสง (Optical Transceiver)", pos: [-0.6, 0.35, 0.3] },
+          { text: "พอร์ตไฟเบอร์ SC/APC (Fiber Input)", pos: [-1.3, 0.2, -0.7] },
+          { text: "พอร์ต Gigabit Ethernet ขาออก", pos: [1.1, 0.2, -0.7] }
+        ]
+      },
+      {
+        eyebrow: "SECURITY APPLIANCE",
+        title: "Hardware Firewall",
+        subtitle: "ปราการด่านหน้าตรวจสอบความปลอดภัย",
+        metric: "L3 – L7",
+        metricUnit: "DEEP INSPECTION",
+        metricDesc: "ตรวจสอบแพ็กเก็ตและป้องกันการบุกรุก",
+        form: "ตัวถังโลหะไทเทเนียมแข็งแรง ติดตั้งในตู้แร็ค พร้อมไฟสถานะ Threat Prevention และพอร์ต WAN/DMZ",
+        func: "ตรวจสอบแพ็กเก็ตข้อมูลทุกชิ้นที่เข้า-ออก อนุญาตเฉพาะข้อมูลที่ปลอดภัย และบล็อกการโจมตีทันที",
+        sim: "จำลอง: แพ็กเก็ตสีฟ้าผ่านด่านได้ ส่วนแพ็กเก็ตอันตรายสีแดงถูกกำแพงพลังงานสกัดทิ้ง",
+        callouts: [
+          { text: "ตัวถังโลหะนิรภัย (Titanium Chassis)", pos: [0, 1.5, 0] },
+          { text: "หน่วยประมวลผลเข้ารหัส (Security ASIC)", pos: [0, 0.4, 0] },
+          { text: "กำแพงตรวจสอบแพ็กเก็ต (Inspection Engine)", pos: [0.9, 0.5, 0.5] },
+          { text: "พอร์ต WAN / DMZ / LAN แยกโซน", pos: [0, 0.2, -0.9] }
+        ]
+      },
+      {
+        eyebrow: "INTELLIGENT ROUTING",
+        title: "Enterprise Router",
+        subtitle: "อุปกรณ์จัดเส้นทางข้อมูลข้ามเครือข่าย",
+        metric: "Layer 3",
+        metricUnit: "NETWORK LAYER",
+        metricDesc: "อ่านค่า IP Address และหาเส้นทางที่ดีที่สุด",
+        form: "ตัวเครื่องทรงแบนพรีเมียม พร้อมเสาสัญญาณรอบทิศทางและพอร์ตแยกสีระหว่าง WAN (อินเทอร์เน็ต) กับ LAN",
+        func: "อ่านหมายเลข IP ปลายทาง ตัดสินใจเลือกเส้นทางที่เร็วที่สุด และแจก IP (DHCP) ให้อุปกรณ์ในวง",
+        sim: "จำลอง: แพ็กเก็ตวิ่งเข้าพอร์ต WAN ชิปอ่านป้าย IP แล้วส่งแยกออกไปยังเครือข่ายปลายทาง",
+        callouts: [
+          { text: "เสาสัญญาณกำลังสูง (High-Gain Antennas)", pos: [-1.4, 1.9, -0.6] },
+          { text: "ซีพียูประมวลผลเส้นทาง (Routing CPU)", pos: [0, 0.45, 0] },
+          { text: "ตารางเส้นทาง (IP Routing Table Engine)", pos: [0.8, 0.4, 0.4] },
+          { text: "พอร์ต WAN สีทอง & LAN 4 ช่อง", pos: [0, 0.2, -0.95] }
+        ]
+      },
+      {
+        eyebrow: "HIGH-SPEED DISTRIBUTION",
+        title: "Managed Switch",
+        subtitle: "อุปกรณ์กระจายสาย LAN แบบเจาะจงเครื่อง",
+        metric: "Layer 2",
+        metricUnit: "DATA LINK LAYER",
+        metricDesc: "อ้างอิง MAC Address ส่งตรงเฉพาะพอร์ตปลายทาง",
+        form: "ตัวเครื่องโลหะทรงยาวมาตรฐาน Rack 1U ด้านหน้าเรียงรายไปด้วยพอร์ต RJ45 หลายช่องพร้อมไฟสถานะ",
+        func: "เรียนรู้เลข MAC Address ของแต่ละเครื่อง แล้วสับรางส่งข้อมูลให้เฉพาะเครื่องปลายทางโดยไม่ชนกัน",
+        sim: "จำลอง: ข้อมูลเข้าช่องที่ 1 ชิปสับรางส่งออกเฉพาะช่องที่ 6 อย่างแม่นยำ",
+        callouts: [
+          { text: "ฝาครอบเหล็กมาตรฐาน Rack 1U", pos: [0, 1.4, 0] },
+          { text: "ชิปสับรางความเร็วสูง (Switching Fabric)", pos: [0, 0.4, 0] },
+          { text: "ตารางจดจำเครื่อง (MAC Address Table)", pos: [-1.1, 0.35, 0.3] },
+          { text: "แผงพอร์ต RJ45 Gigabit 8 ช่อง", pos: [0, 0.25, 0.85] }
+        ]
+      },
+      {
+        eyebrow: "WIRELESS INFRASTRUCTURE",
+        title: "Access Point (AP)",
+        subtitle: "จุดกระจายสัญญาณเครือข่ายไร้สาย Wi-Fi",
+        metric: "Layer 2",
+        metricUnit: "WIRELESS 802.11",
+        metricDesc: "แปลงสัญญาณจากสาย LAN เป็นคลื่นวิทยุ Wi-Fi",
+        form: "จานกลมสีขาวมินิมอลสำหรับติดเพดาน มีวงแหวนไฟ LED บอกสถานะและเสาอากาศซ่อนอยู่ภายใน",
+        func: "รับข้อมูลจากสาย LAN ด้านหลัง แล้วกระจายเป็นคลื่นวิทยุความถี่ 2.4GHz / 5GHz / 6GHz ให้มือถือและโน้ตบุ๊ก",
+        sim: "จำลอง: ข้อมูลวิ่งเข้าทางสาย LAN ด้านล่าง แล้วแผ่วงคลื่น Wi-Fi 360 องศาออกไปรอบตัว",
+        callouts: [
+          { text: "โดมกระจายคลื่น (Minimalist Radome)", pos: [0, 1.5, 0] },
+          { text: "ชุดเสาอากาศภายใน (MIMO Array)", pos: [0.8, 0.65, 0] },
+          { text: "ชิปแปลงคลื่นวิทยุ (RF Transceiver)", pos: [0, 0.35, 0] },
+          { text: "พอร์ต PoE LAN (รับไฟและข้อมูลในสายเดียว)", pos: [0, -0.25, -0.6] }
+        ]
+      },
+      {
+        eyebrow: "ENDPOINT INTERFACE",
+        title: "Network Card (NIC)",
+        subtitle: "การ์ดเครือข่ายประจำเครื่องคอมพิวเตอร์",
+        metric: "L1 – L2",
+        metricUnit: "MAC BURNED-IN",
+        metricDesc: "ประตูรับ-ส่งข้อมูลด่านสุดท้ายเข้าสู่เครื่อง",
+        form: "แผงวงจรสีเขียวขนาดกะทัดรัด มีขั้วต่อทองคำ (PCIe) เสียบลงเมนบอร์ด และช่องเสียบสาย LAN ด้านหลัง",
+        func: "แปลงข้อมูลในคอมพิวเตอร์เป็นสัญญาณไฟฟ้าส่งออกสาย LAN และมีเลข MAC Address ประจำตัวติดมากับชิป",
+        sim: "จำลอง: สัญญาณจากสาย LAN วิ่งผ่านชิปประมวลผลแล้วส่งเข้าสู่เมนบอร์ดผ่านขา PCIe",
+        callouts: [
+          { text: "แผ่นเหล็กยึดเคส (PCIe Bracket)", pos: [-1.45, 0.7, 0] },
+          { text: "ชิปควบคุมเครือข่าย (Ethernet Controller)", pos: [0, 0.45, 0.2] },
+          { text: "หม้อแปลงแยกสัญญาณ (Isolation Transformer)", pos: [-0.8, 0.4, 0.2] },
+          { text: "ขั้วต่อทองคำ PCIe (Gold Fingers)", pos: [0.2, -0.35, 0] }
+        ]
+      },
+      {
+        eyebrow: "LEGACY HARDWARE",
+        title: "Network Hub",
+        subtitle: "อุปกรณ์รวมสายรุ่นเก่า (ทำงานแบบกระจายทั้งหมด)",
+        metric: "Layer 1",
+        metricUnit: "BROADCAST ONLY",
+        metricDesc: "ไม่มีหน่วยความจำ ส่งข้อมูลซ้ำไปยังทุกพอร์ต",
+        form: "กล่องทรงเหลี่ยมขนาดเล็ก มีพอร์ตเชื่อมต่อหลายช่องแต่ไม่มีชิปประมวลผลอัจฉริยะภายใน",
+        func: "เมื่อได้รับข้อมูลจากช่องหนึ่ง จะทำสำเนาส่งกระจายออกทุกช่องที่เหลือ ทำให้เกิดการชนกันของข้อมูลได้ง่าย",
+        sim: "จำลอง: ข้อมูลเข้า 1 ช่อง แต่ถูกส่งกระจายออกทุกช่องพร้อมกัน (เปรียบเทียบกับ Switch)",
+        callouts: [
+          { text: "ตัวถังพลาสติกรุ่นดั้งเดิม", pos: [0, 1.35, 0] },
+          { text: "วงจรทวนสัญญาณพื้นฐาน (Repeater Bus)", pos: [0, 0.35, 0] },
+          { text: "แผงพอร์ตเชื่อมต่อแบบใช้แบนด์วิดท์ร่วมกัน", pos: [0, 0.2, 0.75] }
+        ]
+      }
+    ];
+
+    // --- THREE.JS SCENE SETUP ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(-1.5, 4.2, 8.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(1.1, 0.4, 0);
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.4;
+    controls.minDistance = 3.5;
+    controls.maxDistance = 18;
+
+    // Stop auto-rotate when user drags manually
+    controls.addEventListener('start', () => {
+      if (state.autoRotate) {
+        state.autoRotate = false;
+        controls.autoRotate = false;
+        updateToggleBtn('btn-rotate', 'หมุน 360°: ปิด', false);
+      }
+    });
+
+    // Studio Lighting (Clean Enterprise Look)
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    keyLight.position.set(6, 12, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 30;
+    const d = 8;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
+    rimLight.position.set(-8, 5, -6);
+    scene.add(rimLight);
+
+    // Subtle Studio Floor & Grid
+    const floorGeo = new THREE.PlaneGeometry(40, 40);
+    const floorMat = new THREE.ShadowMaterial({ opacity: 0.08 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.55;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const gridHelper = new THREE.GridHelper(24, 32, 0xcbd5e1, 0xe2e8f0);
+    gridHelper.position.y = -0.54;
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.45;
+    scene.add(gridHelper);
+
+    // Reusable Materials
+    const mats = {
+      navyMetal: new THREE.MeshStandardMaterial({ color: 0x0f2942, roughness: 0.35, metalness: 0.65 }),
+      titanium: new THREE.MeshStandardMaterial({ color: 0xd8e0e8, roughness: 0.32, metalness: 0.55 }),
+      whiteMatte: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4, metalness: 0.1 }),
+      pcbGreen: new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.45, metalness: 0.2 }),
+      chipDark: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.4 }),
+      gold: new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 }),
+      cobaltGlow: new THREE.MeshStandardMaterial({ color: 0x1d63ed, emissive: 0x1d63ed, emissiveIntensity: 0.6 }),
+      emeraldGlow: new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.7 }),
+      dangerGlow: new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.7 }),
+      portDark: new THREE.MeshStandardMaterial({ color: 0x091322, roughness: 0.6 })
+    };
+
+    // State
+    const state = {
+      currentIndex: 0,
+      explode: 0,
+      simulate: true,
+      autoRotate: true
+    };
+
+    let deviceGroup = new THREE.Group();
+    scene.add(deviceGroup);
+    let explodableParts = [];
+    let simObjects = [];
+    let calloutElements = [];
+
+    function registerExplode(mesh, offsetVec) {
+      mesh.userData.basePos = mesh.position.clone();
+      mesh.userData.explodeOffset = offsetVec;
+      explodableParts.push(mesh);
+    }
+
+    function createBox(w, h, d, mat, x = 0, y = 0, z = 0) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    }
+
+    function createPortRow(count, startX, y, z, spacing = 0.34, colorMat = mats.portDark) {
+      const group = new THREE.Group();
+      for (let i = 0; i < count; i++) {
+        const frame = createBox(0.26, 0.22, 0.14, mats.titanium, startX + i * spacing, y, z);
+        const hole = createBox(0.18, 0.14, 0.16, colorMat, startX + i * spacing, y, z + 0.01);
+        const led = createBox(0.05, 0.04, 0.16, mats.emeraldGlow, startX + i * spacing + 0.08, y + 0.14, z + 0.01);
+        group.add(frame, hole, led);
+      }
+      return group;
+    }
+
+    // --- BUILD 3D MODELS ---
+    function buildDevice(index) {
+      scene.remove(deviceGroup);
+      deviceGroup = new THREE.Group();
+      scene.add(deviceGroup);
+      explodableParts = [];
+      simObjects = [];
+
+      if (index === 0) {
+        // 0. FULL TOPOLOGY PIPELINE
+        const nodes = [
+          { x: -5.2, label: 'Modem', color: mats.whiteMatte, w: 1.2 },
+          { x: -2.6, label: 'Firewall', color: mats.navyMetal, w: 1.4 },
+          { x: 0.0,  label: 'Router', color: mats.titanium, w: 1.5 },
+          { x: 2.6,  label: 'Switch', color: mats.navyMetal, w: 1.6 },
+          { x: 5.2,  label: 'AP', color: mats.whiteMatte, w: 1.2 }
+        ];
+
+        nodes.forEach((n, idx) => {
+          const g = new THREE.Group();
+          const base = createBox(n.w, 0.35, 1.1, n.color, n.x, 0, 0);
+          const accent = createBox(n.w * 0.85, 0.06, 1.12, idx % 2 === 0 ? mats.cobaltGlow : mats.gold, n.x, 0.12, 0);
+          g.add(base, accent);
+          if (idx === 2) {
+            // Router antennas
+            [-0.5, 0.5].forEach(ax => {
+              const ant = createBox(0.08, 0.9, 0.08, mats.navyMetal, n.x + ax, 0.55, -0.35);
+              g.add(ant);
+            });
+          }
+          deviceGroup.add(g);
+          registerExplode(g, new THREE.Vector3(0, (idx % 2 === 0 ? 0.5 : -0.25), 0));
+        });
+
+        // Connecting Cables
+        for (let i = 0; i < nodes.length - 1; i++) {
+          const x1 = nodes[i].x + 0.6;
+          const x2 = nodes[i + 1].x - 0.6;
+          const len = x2 - x1;
+          const cable = createBox(len, 0.06, 0.06, mats.titanium, (x1 + x2) / 2, 0, 0);
+          deviceGroup.add(cable);
+        }
+
+        // Flowing Packets across all nodes
+        for (let i = 0; i < 6; i++) {
+          const pkt = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), i % 2 === 0 ? mats.cobaltGlow : mats.gold);
+          pkt.userData = { type: 'pipeline', offset: i / 6 };
+          deviceGroup.add(pkt);
+          simObjects.push(pkt);
+        }
+
+      } else if (index === 1) {
+        // 1. MODEM / ONU
+        const bottom = createBox(2.8, 0.14, 1.8, mats.titanium, 0, -0.2, 0);
+        const pcb = createBox(2.5, 0.08, 1.5, mats.pcbGreen, 0, 0.0, 0);
+        const opticChip = createBox(0.7, 0.18, 0.5, mats.gold, -0.65, 0.13, 0.1);
+        const cpuChip = createBox(0.55, 0.14, 0.55, mats.chipDark, 0.35, 0.11, -0.1);
+        const ponPort = createBox(0.32, 0.28, 0.35, mats.emeraldGlow, -1.1, 0.12, -0.65);
+        const lanPort = createPortRow(1, 0.9, 0.12, -0.78);
+        const topCover = createBox(2.84, 0.38, 1.84, mats.whiteMatte, 0, 0.25, 0);
+        const logoStrip = createBox(1.2, 0.04, 0.12, mats.cobaltGlow, 0, 0.45, 0.65);
+
+        deviceGroup.add(bottom, pcb, opticChip, cpuChip, ponPort, lanPort, topCover, logoStrip);
+        registerExplode(topCover, new THREE.Vector3(0, 1.15, 0));
+        registerExplode(logoStrip, new THREE.Vector3(0, 1.15, 0));
+        registerExplode(pcb, new THREE.Vector3(0, 0.35, 0));
+        registerExplode(opticChip, new THREE.Vector3(0, 0.55, 0));
+        registerExplode(cpuChip, new THREE.Vector3(0, 0.55, 0));
+        registerExplode(bottom, new THREE.Vector3(0, -0.35, 0));
+
+        // Fiber Light Beam & Digital Output
+        const fiberBeam = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), mats.gold);
+        fiberBeam.userData = { type: 'modem-in' };
+        const digiPkt = createBox(0.22, 0.14, 0.14, mats.cobaltGlow, 0, 0.15, -1.2);
+        digiPkt.userData = { type: 'modem-out' };
+        deviceGroup.add(fiberBeam, digiPkt);
+        simObjects.push(fiberBeam, digiPkt);
+
+      } else if (index === 2) {
+        // 2. HARDWARE FIREWALL
+        const chassis = createBox(3.4, 0.16, 2.0, mats.navyMetal, 0, -0.25, 0);
+        const pcb = createBox(3.1, 0.08, 1.7, mats.pcbGreen, 0, 0.0, 0);
+        const secAsic = createBox(0.85, 0.2, 0.85, mats.gold, 0, 0.14, 0);
+        const ports = createPortRow(5, -0.8, 0.12, -0.88, 0.4);
+        const shieldWall = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.9, 1.8),
+          new THREE.MeshStandardMaterial({ color: 0x1d63ed, transparent: true, opacity: 0.35, emissive: 0x1d63ed, emissiveIntensity: 0.4 })
+        );
+        shieldWall.position.set(0.75, 0.3, 0);
+
+        const topLid = createBox(3.44, 0.42, 2.04, mats.titanium, 0, 0.25, 0);
+        const frontBadge = createBox(0.9, 0.12, 0.06, mats.navyMetal, -1.0, 0.25, 1.03);
+
+        deviceGroup.add(chassis, pcb, secAsic, ports, shieldWall, topLid, frontBadge);
+        registerExplode(topLid, new THREE.Vector3(0, 1.2, 0));
+        registerExplode(frontBadge, new THREE.Vector3(0, 1.2, 0));
+        registerExplode(pcb, new THREE.Vector3(0, 0.35, 0));
+        registerExplode(secAsic, new THREE.Vector3(0, 0.6, 0));
+        registerExplode(chassis, new THREE.Vector3(0, -0.35, 0));
+
+        // Good Packet vs Threat Packet
+        const safePkt = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), mats.emeraldGlow);
+        safePkt.userData = { type: 'fw-safe' };
+        const badPkt = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), mats.dangerGlow);
+        badPkt.userData = { type: 'fw-block' };
+        deviceGroup.add(safePkt, badPkt);
+        simObjects.push(safePkt, badPkt);
+
+      } else if (index === 3) {
+        // 3. ENTERPRISE ROUTER
+        const base = createBox(3.2, 0.15, 2.0, mats.navyMetal, 0, -0.22, 0);
+        const pcb = createBox(2.9, 0.08, 1.7, mats.pcbGreen, 0, 0.0, 0);
+        const cpu = createBox(0.75, 0.18, 0.75, mats.chipDark, 0, 0.13, 0);
+        const heatsink = createBox(0.65, 0.12, 0.65, mats.gold, 0, 0.26, 0);
+        const wanPort = createPortRow(1, -1.1, 0.12, -0.88, 0.35, mats.gold);
+        const lanPorts = createPortRow(4, -0.3, 0.12, -0.88, 0.38);
+        const topCover = createBox(3.24, 0.36, 2.04, mats.whiteMatte, 0, 0.22, 0);
+
+        const antennas = [];
+        [-1.35, -0.45, 0.45, 1.35].forEach(ax => {
+          const ant = createBox(0.1, 1.35, 0.12, mats.navyMetal, ax, 0.85, -0.85);
+          deviceGroup.add(ant);
+          antennas.push(ant);
+        });
+
+        deviceGroup.add(base, pcb, cpu, heatsink, wanPort, lanPorts, topCover);
+        registerExplode(topCover, new THREE.Vector3(0, 1.15, 0));
+        registerExplode(heatsink, new THREE.Vector3(0, 0.75, 0));
+        registerExplode(cpu, new THREE.Vector3(0, 0.5, 0));
+        registerExplode(pcb, new THREE.Vector3(0, 0.3, 0));
+        registerExplode(base, new THREE.Vector3(0, -0.35, 0));
+        antennas.forEach(a => registerExplode(a, new THREE.Vector3(0, 0.4, -0.45)));
+
+        // Routing Packets
+        for (let i = 0; i < 3; i++) {
+          const pkt = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), i === 0 ? mats.gold : mats.cobaltGlow);
+          pkt.userData = { type: 'router-pkt', lane: i };
+          deviceGroup.add(pkt);
+          simObjects.push(pkt);
+        }
+
+      } else if (index === 4) {
+        // 4. MANAGED SWITCH
+        const base = createBox(4.2, 0.15, 1.8, mats.navyMetal, 0, -0.22, 0);
+        const pcb = createBox(3.9, 0.08, 1.5, mats.pcbGreen, 0, 0.0, 0);
+        const switchFabric = createBox(0.95, 0.18, 0.95, mats.chipDark, 0, 0.13, 0);
+        const goldCap = createBox(0.7, 0.06, 0.7, mats.gold, 0, 0.24, 0);
+        const frontPorts = createPortRow(8, -1.35, 0.12, 0.78, 0.38);
+        const topCover = createBox(4.24, 0.38, 1.84, mats.titanium, 0, 0.23, 0);
+
+        deviceGroup.add(base, pcb, switchFabric, goldCap, frontPorts, topCover);
+        registerExplode(topCover, new THREE.Vector3(0, 1.15, 0));
+        registerExplode(goldCap, new THREE.Vector3(0, 0.7, 0));
+        registerExplode(switchFabric, new THREE.Vector3(0, 0.48, 0));
+        registerExplode(pcb, new THREE.Vector3(0, 0.28, 0));
+        registerExplode(base, new THREE.Vector3(0, -0.35, 0));
+
+        // Unicast Packet (In port 1 -> Switch Fabric -> Out port 6)
+        const swPkt = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), mats.cobaltGlow);
+        swPkt.userData = { type: 'switch-unicast' };
+        deviceGroup.add(swPkt);
+        simObjects.push(swPkt);
+
+      } else if (index === 5) {
+        // 5. ACCESS POINT (CEILING DISC)
+        const mountBase = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.35, 0.14, 48), mats.titanium);
+        mountBase.position.y = -0.18;
+        const pcb = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.08, 48), mats.pcbGreen);
+        pcb.position.y = 0.02;
+        const rfChip = createBox(0.65, 0.16, 0.65, mats.chipDark, 0, 0.14, 0);
+        const dome = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.38, 0.34, 48), mats.whiteMatte);
+        dome.position.y = 0.24;
+        const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.03, 16, 48), mats.cobaltGlow);
+        ledRing.rotation.x = Math.PI / 2;
+        ledRing.position.y = 0.42;
+
+        deviceGroup.add(mountBase, pcb, rfChip, dome, ledRing);
+        registerExplode(dome, new THREE.Vector3(0, 1.15, 0));
+        registerExplode(ledRing, new THREE.Vector3(0, 1.2, 0));
+        registerExplode(rfChip, new THREE.Vector3(0, 0.55, 0));
+        registerExplode(pcb, new THREE.Vector3(0, 0.28, 0));
+        registerExplode(mountBase, new THREE.Vector3(0, -0.35, 0));
+
+        // Wi-Fi 3D Expanding Waves
+        for (let i = 0; i < 3; i++) {
+          const wave = new THREE.Mesh(
+            new THREE.TorusGeometry(0.8, 0.025, 12, 48),
+            new THREE.MeshBasicMaterial({ color: 0x1d63ed, transparent: true, opacity: 0.7 })
+          );
+          wave.rotation.x = Math.PI / 2;
+          wave.userData = { type: 'wifi-wave', offset: i / 3 };
+          deviceGroup.add(wave);
+          simObjects.push(wave);
+        }
+
+      } else if (index === 6) {
+        // 6. NETWORK INTERFACE CARD (NIC)
+        const pcb = createBox(2.6, 1.35, 0.08, mats.pcbGreen, 0.1, 0.15, 0);
+        const bracket = createBox(0.1, 1.85, 0.32, mats.titanium, -1.25, 0.05, 0);
+        const rj45 = createBox(0.42, 0.36, 0.36, mats.titanium, -1.05, 0.25, 0.05);
+        const controller = createBox(0.55, 0.55, 0.14, mats.chipDark, 0.25, 0.2, 0.1);
+        const goldPin = createBox(1.4, 0.18, 0.1, mats.gold, 0.25, -0.58, 0);
+
+        deviceGroup.add(pcb, bracket, rj45, controller, goldPin);
+        registerExplode(bracket, new THREE.Vector3(-0.7, 0, 0));
+        registerExplode(controller, new THREE.Vector3(0, 0, 0.65));
+        registerExplode(rj45, new THREE.Vector3(-0.35, 0.2, 0.4));
+        registerExplode(goldPin, new THREE.Vector3(0, -0.45, 0));
+
+        const nicPkt = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), mats.cobaltGlow);
+        nicPkt.userData = { type: 'nic-flow' };
+        deviceGroup.add(nicPkt);
+        simObjects.push(nicPkt);
+
+      } else if (index === 7) {
+        // 7. LEGACY HUB
+        const base = createBox(3.0, 0.15, 1.6, mats.titanium, 0, -0.2, 0);
+        const pcb = createBox(2.7, 0.08, 1.3, mats.pcbGreen, 0, 0.0, 0);
+        const repeaterBus = createBox(2.2, 0.08, 0.12, mats.gold, 0, 0.1, 0.1);
+        const ports = createPortRow(5, -0.75, 0.12, 0.68, 0.38);
+        const topCover = createBox(3.04, 0.36, 1.64, mats.whiteMatte, 0, 0.22, 0);
+
+        deviceGroup.add(base, pcb, repeaterBus, ports, topCover);
+        registerExplode(topCover, new THREE.Vector3(0, 1.1, 0));
+        registerExplode(repeaterBus, new THREE.Vector3(0, 0.5, 0));
+        registerExplode(pcb, new THREE.Vector3(0, 0.25, 0));
+        registerExplode(base, new THREE.Vector3(0, -0.35, 0));
+
+        // Broadcast Packets to ALL ports simultaneously
+        for (let i = 0; i < 4; i++) {
+          const bPkt = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), mats.dangerGlow);
+          bPkt.userData = { type: 'hub-broadcast', portIdx: i };
+          deviceGroup.add(bPkt);
+          simObjects.push(bPkt);
+        }
+      }
+
+      buildCallouts(DEVICES[index].callouts);
+      applyExplode();
+    }
+
+    // --- CALLOUT LABELS ---
+    const calloutsLayer = document.getElementById('callouts-layer');
+    function buildCallouts(list) {
+      calloutsLayer.innerHTML = '';
+      calloutElements = list.map(item => {
+        const el = document.createElement('div');
+        el.className = 'callout-tag';
+        el.innerHTML = `<span class="callout-dot"></span><span>${item.text}</span>`;
+        calloutsLayer.appendChild(el);
+        return { el, pos: new THREE.Vector3(...item.pos) };
+      });
+    }
+
+    function updateCallouts() {
+      const show = state.explode > 0.25 || state.currentIndex === 0;
+      calloutElements.forEach(c => {
+        if (!show) {
+          c.el.classList.remove('visible');
+          return;
+        }
+        const worldPos = c.pos.clone();
+        if (state.currentIndex !== 0) {
+          worldPos.y += state.explode * 0.55;
+        }
+        worldPos.project(camera);
+        if (worldPos.z > 1) {
+          c.el.classList.remove('visible');
+          return;
+        }
+        const x = (worldPos.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-worldPos.y * 0.5 + 0.5) * window.innerHeight;
+        c.el.style.left = `${x}px`;
+        c.el.style.top = `${y}px`;
+        c.el.classList.add('visible');
+      });
+    }
+
+    function applyExplode() {
+      explodableParts.forEach(part => {
+        part.position.copy(part.userData.basePos).addScaledVector(part.userData.explodeOffset, state.explode);
+      });
+    }
+
+    // --- UI BINDINGS ---
+    function selectDevice(index) {
+      state.currentIndex = (index + DEVICES.length) % DEVICES.length;
+      const d = DEVICES[state.currentIndex];
+
+      document.getElementById('ui-eyebrow').textContent = d.eyebrow;
+      document.getElementById('ui-title').textContent = d.title;
+      document.getElementById('ui-subtitle').textContent = d.subtitle;
+      document.getElementById('ui-metric').textContent = d.metric;
+      document.getElementById('ui-metric-unit').textContent = d.metricUnit;
+      document.getElementById('ui-metric-desc').textContent = d.metricDesc;
+      document.getElementById('ui-form').textContent = d.form;
+      document.getElementById('ui-func').textContent = d.func;
+      document.getElementById('ui-sim').textContent = d.sim;
+
+      document.querySelectorAll('.pipe-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.index) === state.currentIndex);
+      });
+
+      // Adjust camera framing for full topology vs single device
+      if (state.currentIndex === 0) {
+        camera.position.set(0, 5.2, 11.5);
+        controls.target.set(0.8, 0.2, 0);
+      } else {
+        camera.position.set(-1.5, 3.6, 7.2);
+        controls.target.set(0.9, 0.3, 0);
+      }
+
+      buildDevice(state.currentIndex);
+    }
+
+    document.querySelectorAll('.pipe-btn').forEach(btn => {
+      btn.addEventListener('click', () => selectDevice(Number(btn.dataset.index)));
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => selectDevice(state.currentIndex - 1));
+    document.getElementById('btn-next').addEventListener('click', () => selectDevice(state.currentIndex + 1));
+
+    const explodeSlider = document.getElementById('explode-slider');
+    explodeSlider.addEventListener('input', (e) => {
+      state.explode = parseFloat(e.target.value);
+      applyExplode();
+    });
+
+    function updateToggleBtn(id, text, active) {
+      const btn = document.getElementById(id);
+      btn.textContent = text;
+      btn.classList.toggle('active', active);
+    }
+
+    document.getElementById('btn-sim').addEventListener('click', () => {
+      state.simulate = !state.simulate;
+      updateToggleBtn('btn-sim', state.simulate ? 'จำลองการทำงาน: เปิด' : 'จำลองการทำงาน: ปิด', state.simulate);
+      document.getElementById('sim-dot').style.background = state.simulate ? '#10b981' : '#94a3b8';
+      simObjects.forEach(o => o.visible = state.simulate);
+    });
+
+    document.getElementById('btn-rotate').addEventListener('click', () => {
+      state.autoRotate = !state.autoRotate;
+      controls.autoRotate = state.autoRotate;
+      updateToggleBtn('btn-rotate', state.autoRotate ? 'หมุน 360°: เปิด' : 'หมุน 360°: ปิด', state.autoRotate);
+    });
+
+    // Camera Presets
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.cam;
+        const dist = state.currentIndex === 0 ? 11.5 : 7.0;
+        if (mode === 'iso') camera.position.set(-1.5, 3.6, dist);
+        if (mode === 'front') camera.position.set(0, 1.4, dist);
+        if (mode === 'back') camera.position.set(0, 1.6, -dist);
+      });
+    });
+
+    // --- ANIMATION LOOP ---
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      if (state.simulate) {
+        simObjects.forEach(obj => {
+          const type = obj.userData.type;
+          if (type === 'pipeline') {
+            const p = (t * 0.22 + obj.userData.offset) % 1;
+            obj.position.set(-5.8 + p * 11.6, 0.35 + Math.sin(p * Math.PI * 10) * 0.08, 0);
+          } else if (type === 'modem-in') {
+            const p = (t * 0.9) % 1;
+            obj.position.set(-1.1, 0.25, -2.4 + p * 1.7);
+          } else if (type === 'modem-out') {
+            const p = (t * 0.9) % 1;
+            obj.position.set(0.9, 0.25, -0.85 - p * 1.6);
+          } else if (type === 'fw-safe') {
+            const p = (t * 0.55) % 1;
+            obj.position.set(-2.4 + p * 4.8, 0.35, -0.35);
+          } else if (type === 'fw-block') {
+            const p = (t * 0.7) % 1;
+            if (p < 0.65) {
+              obj.position.set(2.4 - (p / 0.65) * 1.55, 0.35, 0.35);
+              obj.scale.setScalar(1);
+            } else {
+              const bounce = (p - 0.65) / 0.35;
+              obj.position.set(0.85 + bounce * 0.8, 0.35 + bounce * 0.9, 0.35);
+              obj.scale.setScalar(Math.max(0.01, 1 - bounce));
+            }
+          } else if (type === 'router-pkt') {
+            const p = (t * 0.65 + obj.userData.lane * 0.33) % 1;
+            if (p < 0.5) {
+              const k = p * 2;
+              obj.position.set(-1.1 * (1 - k), 0.35, -2.2 + k * 2.2);
+            } else {
+              const k = (p - 0.5) * 2;
+              const targetX = [-0.3, 0.45, 0.85][obj.userData.lane];
+              obj.position.set(targetX * k, 0.35, -k * 2.2);
+            }
+          } else if (type === 'switch-unicast') {
+            const p = (t * 0.65) % 1;
+            if (p < 0.5) {
+              const k = p * 2;
+              obj.position.set(-1.35 * (1 - k), 0.35, 2.2 - k * 2.2);
+            } else {
+              const k = (p - 0.5) * 2;
+              obj.position.set(0.55 * k, 0.35, k * 2.2);
+            }
+          } else if (type === 'wifi-wave') {
+            const p = (t * 0.55 + obj.userData.offset) % 1;
+            const s = 0.6 + p * 2.6;
+            obj.scale.set(s, s, 1);
+            obj.position.y = 0.42 + p * 0.45;
+            obj.material.opacity = (1 - p) * 0.75;
+          } else if (type === 'nic-flow') {
+            const p = (t * 0.7) % 1;
+            if (p < 0.5) {
+              const k = p * 2;
+              obj.position.set(-2.4 + k * 2.65, 0.25, 0.22);
+            } else {
+              const k = (p - 0.5) * 2;
+              obj.position.set(0.25, 0.25 - k * 0.85, 0.22);
+            }
+          } else if (type === 'hub-broadcast') {
+            const p = (t * 0.65) % 1;
+            if (p < 0.45) {
+              const k = p / 0.45;
+              obj.position.set(-0.75 * (1 - k), 0.35, 2.0 - k * 1.9);
+            } else {
+              const k = (p - 0.45) / 0.55;
+              const outX = [-0.37, 0.01, 0.39, 0.77][obj.userData.portIdx];
+              obj.position.set(outX * k, 0.35, 0.1 + k * 1.9);
+            }
+          }
+        });
+      }
+
+      controls.update();
+      updateCallouts();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Initialize
+    selectDevice(0);
+    animate();
+  </script>
+</body>
+</html>
